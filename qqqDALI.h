@@ -53,7 +53,7 @@ class Dali {
 public:
   //-------------------------------------------------
   //LOW LEVEL DRIVER PUBLIC
-  void begin(uint8_t (*bus_is_high)(), void (*bus_set_low)(), void (*bus_set_high)());
+  void begin();
   void timer(); //call this function every 104.167 us (1200 baud 8x oversampled) 
   uint8_t tx(uint8_t *data, uint8_t bitlen);  //low level non-blocking transmit
   uint8_t rx(uint8_t *data); //low level non-blocking receive
@@ -87,6 +87,12 @@ public:
   void     program_short_address(uint8_t shortadr);
   uint8_t  query_short_address();
   uint32_t find_addr();
+
+protected:
+  //hardware abstraction layer
+  virtual uint8_t bus_is_high(void) = 0; //returns !=0 if DALI bus is in high (non-asserted) state
+  virtual void bus_set_low(void) = 0; //set DALI bus in low (asserted) state
+  virtual void bus_set_high(void) = 0; //set DALI bus in high (released) state
   
 private:
   //-------------------------------------------------
@@ -116,19 +122,14 @@ private:
   volatile uint8_t txhigh;         //currently bus is high
   volatile uint8_t txcollision;    //collision count (capped at 255)  
 
-  //hardware abstraction layer
-  uint8_t (*bus_is_high)(); //returns !=0 if DALI bus is in high (non-asserted) state
-  void (*bus_set_low)(); //set DALI bus in low (asserted) state
-  void (*bus_set_high)(); //set DALI bus in high (released) state
-
   void _init();
   void _set_busstate_idle();
   void _tx_push_2hb(uint8_t hb);
 
 
   uint8_t _man_weight(uint8_t i);
-  uint8_t _man_sample(uint8_t *edata, uint16_t bitpos, uint8_t *stop_coll);
-  uint8_t _man_decode(uint8_t *edata, uint8_t ebitlen, uint8_t *ddata);
+  uint8_t _man_sample(volatile uint8_t *edata, uint16_t bitpos, uint8_t *stop_coll);
+  uint8_t _man_decode(volatile uint8_t *edata, uint8_t ebitlen, uint8_t *ddata);
 
   //-------------------------------------------------
   //HIGH LEVEL PRIVATE
